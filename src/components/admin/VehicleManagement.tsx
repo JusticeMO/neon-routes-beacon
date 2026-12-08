@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+
+type Vehicle = Tables<'vehicles'> & { saccos: { name: string } | null; routes: { route_name: string } | null };
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -8,12 +11,12 @@ import { Plus, Edit2, Trash2, Bus } from 'lucide-react';
 import { toast } from 'sonner';
 
 const VehicleManagement = () => {
-  const [vehicles, setVehicles] = useState<any[]>([]);
-  const [saccos, setSaccos] = useState<any[]>([]);
-  const [routes, setRoutes] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [saccos, setSaccos] = useState<Pick<Tables<'saccos'>, 'id' | 'name'>[]>([]);
+  const [routes, setRoutes] = useState<Pick<Tables<'routes'>, 'id' | 'route_name' | 'route_number'>[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<any>(null);
+  const [editing, setEditing] = useState<Vehicle | null>(null);
   const [form, setForm] = useState({
     plate_number: '', sacco_id: '', route_id: '', vehicle_type: 'matatu', capacity: '14', status: 'active'
   });
@@ -60,8 +63,8 @@ const VehicleManagement = () => {
       setDialogOpen(false);
       resetForm();
       fetchAll();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err as Error).message);
     }
   };
 
@@ -73,7 +76,7 @@ const VehicleManagement = () => {
     fetchAll();
   };
 
-  const openEdit = (v: any) => {
+  const openEdit = (v: Vehicle) => {
     setEditing(v);
     setForm({
       plate_number: v.plate_number,

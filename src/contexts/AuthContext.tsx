@@ -23,14 +23,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Roles decide what the admin area shows, so "loading" stays true until they are in:
+  // otherwise an admin opening /admin directly is sent away before their role arrives.
   const fetchRoles = async (userId: string) => {
     const { data } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId);
-    if (data) {
-      setRoles(data.map(r => r.role as AppRole));
-    }
+    setRoles(data ? data.map(r => r.role as AppRole) : []);
   };
 
   useEffect(() => {
@@ -40,29 +40,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          setTimeout(() => fetchRoles(session.user.id), 0);
-        } else {
-          setRoles([]);
-        }
-        setLoading(false);
-      }
-    );
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    let active = true;
+    let rolesFor: string | null = null;
+    const apply = (session: Session | null) => {
       setSession(session);
       setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchRoles(session.user.id);
+      if (!session?.user) {
+        rolesFor = null;
+        setRoles([]);
+        setLoading(false);
+        return;
       }
-      setLoading(false);
-    });
+      // A token refresh for the same user keeps the roles already loaded, so the
+      // admin screens don't blank out (and lose unsaved forms) every hour.
+      if (rolesFor === session.user.id) return;
+      rolesFor = session.user.id;
+      setLoading(true);
+      // Deferred: calling Supabase inside onAuthStateChange's callback can deadlock it.
+      setTimeout(() => {
+        fetchRoles(session.user.id)
+          .catch(() => setRoles([]))
+          .finally(() => { if (active) setLoading(false); });
+      }, 0);
+    };
 
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => apply(session));
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
+
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const signIn = async (email: string, password: string) => {
