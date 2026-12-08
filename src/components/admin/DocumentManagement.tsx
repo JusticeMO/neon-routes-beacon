@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+
+type Doc = Tables<'compliance_documents'> & { saccos: { name: string } | null; vehicles: { plate_number: string } | null };
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -8,9 +11,9 @@ import { Plus, FileText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DocumentManagement = () => {
-  const [docs, setDocs] = useState<any[]>([]);
-  const [saccos, setSaccos] = useState<any[]>([]);
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [saccos, setSaccos] = useState<Pick<Tables<'saccos'>, 'id' | 'name'>[]>([]);
+  const [vehicles, setVehicles] = useState<Pick<Tables<'vehicles'>, 'id' | 'plate_number'>[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
@@ -47,8 +50,8 @@ const DocumentManagement = () => {
       setDialogOpen(false);
       setForm({ document_name: '', document_type: 'license', sacco_id: '', vehicle_id: '', expiry_date: '', status: 'valid' });
       fetchAll();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err as Error).message);
     }
   };
 

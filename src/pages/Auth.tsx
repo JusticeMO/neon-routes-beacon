@@ -52,8 +52,8 @@ const Auth = () => {
         if (error) throw error;
         toast.success('Welcome back!');
       }
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err as Error).message);
     } finally {
       setSubmitting(false);
     }

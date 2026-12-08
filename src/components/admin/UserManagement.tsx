@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Enums, Tables } from '@/integrations/supabase/types';
+
+type AppRole = Enums<'app_role'>;
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -16,8 +19,8 @@ interface UserProfile {
 
 const UserManagement = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
-  const [saccos, setSaccos] = useState<any[]>([]);
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [saccos, setSaccos] = useState<Pick<Tables<'saccos'>, 'id' | 'name'>[]>([]);
+  const [vehicles, setVehicles] = useState<Pick<Tables<'vehicles'>, 'id' | 'plate_number' | 'sacco_id'>[]>([]);
   const [loading, setLoading] = useState(true);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -54,7 +57,7 @@ const UserManagement = () => {
       // Add role
       const { error } = await supabase.from('user_roles').insert({
         user_id: selectedUser.user_id,
-        role: assignForm.role as any,
+        role: assignForm.role as AppRole,
       });
       if (error) throw error;
 
@@ -81,14 +84,14 @@ const UserManagement = () => {
       setAssignDialogOpen(false);
       setAssignForm({ role: '', sacco_id: '', vehicle_id: '' });
       fetchUsers();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err as Error).message);
     }
   };
 
   const handleRemoveRole = async (userId: string, role: string) => {
     if (!confirm(`Remove ${role} role?`)) return;
-    const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', role as any);
+    const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', role as AppRole);
     if (error) { toast.error(error.message); return; }
     toast.success('Role removed');
     fetchUsers();

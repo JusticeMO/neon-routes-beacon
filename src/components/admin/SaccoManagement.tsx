@@ -58,8 +58,8 @@ const SaccoManagement = () => {
       setDialogOpen(false);
       resetForm();
       fetchSaccos();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error((err as Error).message);
     }
   };
 
